@@ -716,6 +716,7 @@ const REST = {H:180,C:120,I:90,A:60};
    ========================================================= */
 const EQUIP={
  elastique:{n:'Élastiques de résistance',em:'🪢'},
+ planche:{n:'Planche de pompes multifonction',em:'🧘',sub:'Poignées + élastiques inclus'},
  halt:{n:'Haltères',em:'💪'},
  kettlebell:{n:'Kettlebell',em:'🫖'},
  traction:{n:'Barre de traction',em:'🚪'},
@@ -746,6 +747,8 @@ const HOME_EX={
   c:['Mains un peu plus larges que les épaules, sous la poitrine','Corps gainé en planche : fessiers et abdos serrés','Descends la poitrine à 2–3 cm du sol, coudes à ~45° du buste','Pousse fort en gardant la ligne épaules-hanches-chevilles'],e:['Hanches qui s’affaissent ou remontent','Coudes à 90° du buste']},
  pompes_declinees:{n:'Pompes déclinées (pieds surélevés)',eq:'Chaise, canapé ou marche',m:'pecs',t:'C',u:'pdc',r:0,p:'pushupDecl',req:['pdc'],
   c:['Pieds sur une chaise ou le canapé, mains au sol','Plus les pieds sont hauts, plus le haut des pectoraux et les épaules travaillent','Gainage strict, descente contrôlée en 2–3 s','Pousse jusqu’en haut sans claquer les coudes'],e:['Bassin qui s’affaisse','Tête qui plonge vers le sol']},
+ pompes_planche:{n:'Pompes sur poignées (planche)',eq:'Planche de pompes + poignées',m:'pecs',t:'C',u:'pdc',r:0,p:'pushup',req:['planche'],
+  c:['Clipse les poignées sur les emplacements de la couleur ciblée (pecs, épaules ou triceps)','Corps gainé en planche, poignets droits dans l’axe des avant-bras','Descends la poitrine sous le niveau des mains : les poignées donnent plus d’amplitude','Pousse fort jusqu’en haut sans verrouiller brutalement les coudes'],e:['Hanches qui s’affaissent','Raccourcir l’amplitude au lieu de profiter des poignées']},
  pompes_diamant:{n:'Pompes serrées (triceps)',eq:'Poids du corps',m:'triceps',t:'C',u:'pdc',r:0,p:'pushup',req:['pdc'],
   c:['Mains rapprochées sous la poitrine','Coudes collés au corps pendant la descente','Corps gainé en planche','Pousse en contractant les triceps'],e:['Coudes qui s’ouvrent','Amplitude partielle']},
  dc_halt_banc:{n:'Développé couché haltères',eq:'Banc + haltères',m:'pecs',t:'C',u:'halt',r:.3,p:'bench',req:['halt','banc'],
@@ -842,8 +845,8 @@ const HOME_ALT={
  hip_thrust:['hip_thrust','pont_fessier'],
  kickback_poulie:['kickback_poulie','pont_fessier'],abduction_machine:['abduction_machine','pont_fessier'],extension_45:['pont_fessier','kb_swing','rdl_unilat_pdc'],bucheron_poulie:['bucheron_poulie','crunch_bicyclette'],
  mollets_debout:['mollets_unilat'],
- dc_barre:['dc_halt_banc','pompes'],
- chest_press:['dc_halt_banc','pompes','pompes_declinees'],
+ dc_barre:['dc_halt_banc','pompes_planche','pompes'],
+ chest_press:['dc_halt_banc','pompes_planche','pompes','pompes_declinees'],
  dc_incl_halt:['dc_incl_halt','pompes_declinees','pompes'],
  pec_fly_poulie:['ecarte_elastique','ecarte_halt','pompes_declinees'],
  pec_deck:['ecarte_halt','ecarte_elastique','pompes'],
@@ -874,7 +877,9 @@ const unitTxt=id=>EX[id].u==='pdc'?'PDC':EX[id].u==='elast'?'Élast.':null;
 let _placeCtx=null;
 const curPlace=()=>_placeCtx||(S.active&&S.active.place)||(S.profile&&S.profile.place)||'gym';
 const placeName=pl=>pl==='home'?'À la maison':'En salle';
-function hasEq(id,p){const r=EX[id].req; if(!r) return false; return r.every(tok=>tok.split('|').some(e=>e==='pdc'||(p.equip||[]).includes(e)))}
+const EQ_GIVES={planche:['elastique']}; /* la planche est livrée avec ses élastiques */
+function eqList(p){const e=p.equip||[]; return [...new Set([...e,...e.flatMap(k=>EQ_GIVES[k]||[])])]}
+function hasEq(id,p){const r=EX[id].req; if(!r) return false; const eq=eqList(p); return r.every(tok=>tok.split('|').some(e=>e==='pdc'||eq.includes(e)))}
 function fits(id,p){return p&&p.place==='home'?hasEq(id,p):!(EX[id].homeOnly&&!EX[id].any)&&!((p&&p.noMach)||[]).includes(MACH_OF[id])}
 function resolveEx(id,p,used){
   if(!p||p.place!=='home') return gymResolve(id,p||{},used);
@@ -911,7 +916,7 @@ function placeRows(o){
   return `<div class="cell stack"><span class="ct">Je m’entraîne</span>${seg('place',[['gym','En salle'],['home','À la maison']],o.place||'gym')}</div>
    <div id="homeEq" style="display:${home?'block':'none'}">
     <div class="cell"><span class="cico" style="background:var(--green)">${ic('checkCircle',1)}</span><span class="cbody"><span class="ct">Poids du corps</span><span class="cs">Toujours disponible</span></span></div>
-    ${Object.entries(EQUIP).map(([k,q])=>cell({a:'eqF',attrs:`data-e="${k}"`,cls:'goal '+((o.equip||[]).includes(k)?'sel':''),icon:`<span class="emo">${q.em}</span>`,bg:'var(--bg3)',title:q.n,right:`<span class="ck">${ic('check')}</span>`})).join('')}
+    ${Object.entries(EQUIP).map(([k,q])=>cell({a:'eqF',attrs:`data-e="${k}"`,cls:'goal '+((o.equip||[]).includes(k)?'sel':''),icon:`<span class="emo">${q.em}</span>`,bg:'var(--bg3)',title:q.n,sub:q.sub,right:`<span class="ck">${ic('check')}</span>`})).join('')}
     ${(o.equip||[]).includes('halt')?`<div class="cell"><span class="cbody"><span class="ct">Haltère le plus lourd</span><span class="cs">Par haltère, pour plafonner les charges</span></span><div class="stp" style="width:132px;flex:none"><button data-a="eqMax" data-k="hmax" data-d="-1" aria-label="Moins">${ic('minus')}</button><span>${o.hmax||20}<small>kg</small></span><button data-a="eqMax" data-k="hmax" data-d="1" aria-label="Plus">${ic('plus')}</button></div></div>`:''}
     ${Object.keys(SHOP_EQ).some(k=>!(o.equip||[]).includes(k))?cell({a:'eqShop',icon:ic('plus'),bg:'var(--blue)',title:'Il te manque du matériel ?',sub:'Les essentiels pour t’équiper à la maison',chev:true}):''}
     ${(o.equip||[]).includes('kettlebell')?`<div class="cell"><span class="cbody"><span class="ct">Kettlebell la plus lourde</span></span><div class="stp" style="width:132px;flex:none"><button data-a="eqMax" data-k="kbmax" data-d="-1" aria-label="Moins">${ic('minus')}</button><span>${o.kbmax||16}<small>kg</small></span><button data-a="eqMax" data-k="kbmax" data-d="1" aria-label="Plus">${ic('plus')}</button></div></div>`:''}
@@ -1175,7 +1180,7 @@ const ANM={
  dev_mil_halt:[['delt_ant','delt_lat'],['triceps','trapezes']],shoulder_press_machine:[['delt_ant','delt_lat'],['triceps']],elev_lat_halt:[['delt_lat'],['trapezes']],elev_lat_poulie:[['delt_lat'],['trapezes']],
  face_pull:[['delt_post','rhomboides'],['trapezes']],reverse_fly:[['delt_post'],['rhomboides','trapezes']],curl_halt:[['biceps'],['avant_bras']],curl_poulie:[['biceps'],['avant_bras']],curl_pupitre:[['biceps'],['avant_bras']],
  triceps_poulie:[['triceps'],[]],triceps_overhead:[['triceps'],[]],crunch_poulie:[['abdos'],['obliques']],releve_jambes:[['abdos'],['obliques']],mollets_debout:[['mollets'],[]],
- pompes:[['pecs'],['delt_ant','triceps','abdos']],pompes_declinees:[['pecs','delt_ant'],['triceps']],pompes_diamant:[['triceps'],['pecs','delt_ant']],dc_halt_banc:[['pecs'],['delt_ant','triceps']],
+ pompes:[['pecs'],['delt_ant','triceps','abdos']],pompes_declinees:[['pecs','delt_ant'],['triceps']],pompes_diamant:[['triceps'],['pecs','delt_ant']],pompes_planche:[['pecs'],['delt_ant','triceps','abdos']],dc_halt_banc:[['pecs'],['delt_ant','triceps']],
  ecarte_halt:[['pecs'],['delt_ant']],ecarte_elastique:[['pecs'],['delt_ant']],rowing_inverse:[['dorsaux','rhomboides'],['biceps','delt_post']],rowing_inverse_supi:[['biceps','dorsaux'],['rhomboides']],
  rowing_elastique:[['dorsaux','rhomboides'],['biceps','delt_post']],tirage_elastique:[['dorsaux'],['biceps','rhomboides']],pullover_elastique:[['dorsaux'],['triceps']],chin_up:[['biceps','dorsaux'],['avant_bras']],
  pike_pushup:[['delt_ant'],['triceps','trapezes']],kb_press:[['delt_ant','delt_lat'],['triceps']],elev_lat_elastique:[['delt_lat'],['trapezes']],face_pull_elastique:[['delt_post','rhomboides'],['trapezes']],
@@ -1657,7 +1662,7 @@ function adviceCard(){
   let c=null;
   if(p.place==='home'){ let best=null,bn=0;
     Object.keys(SHOP_EQ).filter(k=>!(p.equip||[]).includes(k)).forEach(k=>{const pp={...p,equip:[...(p.equip||[]),k]}; const n=Object.keys(EX).filter(id=>EX[id].req&&!hasEq(id,p)&&hasEq(id,pp)).length; if(n>bn){bn=n;best=k}});
-    if(best&&bn>=3) c={t:`Avec ${({elastique:'des élastiques',halt:'des haltères',kettlebell:'une kettlebell',traction:'une barre de traction',banc:'un banc',barre:'une barre et des disques'})[best]||EQUIP[best].n.toLowerCase()}, ton programme maison gagnerait ${bn} exercices`,s:'Plus de variété et des charges mieux adaptées à ta progression.',l:shopLink(`${EQUIP[best].em} ${esc(EQUIP[best].n)}`,'Voir sur Amazon',shopURL(SHOP_EQ[best]))}; }
+    if(best&&bn>=3) c={t:`Avec ${({elastique:'des élastiques',halt:'des haltères',kettlebell:'une kettlebell',planche:'une planche de pompes',traction:'une barre de traction',banc:'un banc',barre:'une barre et des disques'})[best]||EQUIP[best].n.toLowerCase()}, ton programme maison gagnerait ${bn} exercices`,s:'Plus de variété et des charges mieux adaptées à ta progression.',l:shopLink(`${EQUIP[best].em} ${esc(EQUIP[best].n)}`,'Voir sur Amazon',shopURL(SHOP_EQ[best]))}; }
   if(!c&&h>=17&&!NUT().omad&&T.kcal>0&&T.p<M.prot*.75) c={t:`Il te manque ${r0(M.prot-T.p)} g de protéines aujourd’hui`,s:'Idées rapides : skyr, fromage blanc, thon, œufs ou un shaker de whey.',l:gearLink('barres','Pratiques à glisser dans le sac de sport')};
   if(!c&&last&&Date.now()-last.d<36*3600e3&&(last.ex||[]).some(x=>EX[x.id]&&['quads','ischios','fessiers'].includes(EX[x.id].m))) c={t:'Grosse séance de jambes : pense à la récupération',s:'Quelques minutes de rouleau sur les cuisses aident à mieux récupérer.',l:gearLink('rouleau','Le plus simple pour commencer')};
   if(!c){ const TIPS=[
@@ -2401,7 +2406,7 @@ function vRxList(){
 }
 /* ---------- Où l'acheter (liens d'affiliation) ---------- */
 const SHOP_ING={whey:'whey protéine',caseine:'caséine micellaire',bcac:'beurre de cacahuète 100 %',avoine:'flocons d’avoine',galette_riz:'galettes de riz soufflé'};
-const SHOP_EQ={halt:'haltères réglables',kettlebell:'kettlebell',elastique:'élastiques de résistance musculation',traction:'barre de traction porte',banc:'banc de musculation inclinable',barre:'barre et disques musculation'};
+const SHOP_EQ={halt:'haltères réglables',kettlebell:'kettlebell',elastique:'élastiques de résistance musculation',planche:'planche de pompes multifonction pliable',traction:'barre de traction porte',banc:'banc de musculation inclinable',barre:'barre et disques musculation'};
 const SHOP_GEAR={creatine:['💊','Créatine monohydrate','créatine monohydrate creapure'],balance:['⚖️','Balance de cuisine','balance de cuisine précise 1 g'],shaker:['🥤','Shaker','shaker protéine'],
  sangles:['🪢','Sangles de tirage','sangles de tirage musculation'],ceinture:['🏋️','Ceinture de force','ceinture de force musculation'],gourde:['💧','Gourde 1 L','gourde sport 1 litre'],
  gants:['🧤','Gants de musculation','gants de musculation'],magnesie:['🤍','Magnésie','magnésie musculation'],genouilleres:['🦵','Genouillères de squat','genouillères squat néoprène 7mm'],
